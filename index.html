@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Skyjo Punkte</title>
+<meta name="claude:search" content="Punktezähler für das Kartenspiel Skyjo mit Sprachsteuerung. Man sagt einmal die Namen der Mitspieler und nach jeder Runde Namen und Punkte, die Tabelle füllt sich von selbst. Blaue Seite mit farbigen Punktekarten und großem gelbem Sprechknopf. Alle Spiele bleiben gespeichert und lassen sich als Link weitergeben. Auch: Skyjo score tracker, Spielblock, Punkteliste.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1557c8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skyjo">
+<meta property="og:title" content="Skyjo Punkte">
+<meta property="og:description" content="Knopf drücken, Punkte sagen, fertig.">
+<style>
+:root{color-scheme:light;--bg:#1557c8;--deep:#0d3f9a;--ink:#0c2350;--sun:#ffd21f;--red:#e5322d;--min:#4b2c9b;--low:#35a853;--mid:#ffd21f;--high:#e5322d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:500 17px/1.4 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:44px;border-radius:14px;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 8px}
+h1{white-space:nowrap;font-size:clamp(23px,7.4vw,32px);line-height:1.05;margin:0;font-weight:700;flex:1}
+header button{background:var(--deep);padding:0 14px}
+header #teilen{background:#fff;color:var(--ink);font-weight:700}
+#liste{max-height:46vh;overflow:auto;display:grid;gap:8px}
+#liste div{display:flex;gap:6px}
+#liste button{margin:0;padding:8px 12px;text-align:left;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+#liste small{display:block;font-size:14px}
+#liste .x{width:auto;flex:none;text-align:center}
+#liste .jetzt{outline:3px solid var(--bg);outline-offset:-3px}
+#url{width:100%;height:50px;border:2px solid var(--bg);border-radius:14px;padding:0 12px;font-size:16px;background:#fff;color:var(--ink)}
+main{flex:1;overflow:auto;padding:4px 16px 20px;width:100%;max-width:820px;margin:auto;-webkit-overflow-scrolling:touch}
+#setup p{margin:4px 0 16px;font-size:18px;max-width:34em}
+#setup li{display:flex;gap:8px;margin-bottom:10px}
+#setup ul{list-style:none;margin:0;padding:0}
+#setup input{flex:1;background:#fff;color:var(--ink);border:0;border-radius:14px;padding:0 16px;height:54px;font-size:21px;font-weight:600}
+#setup input::placeholder{color:#5d6d8e;font-weight:500}
+#setup li button{width:54px;background:var(--deep);font-size:24px}
+.row{display:flex;gap:10px;margin-top:6px}
+.row button{flex:1;min-height:52px}
+.quiet{background:var(--deep)}
+#dazu{display:block;margin:14px auto 0;padding:0 22px}
+#wer{width:100%;height:56px;border:2px solid var(--bg);border-radius:14px;padding:0 14px;font-size:20px;background:#fff;color:var(--ink)}
+.go{background:#fff;color:var(--ink);font-weight:700}
+.go:disabled{opacity:.45}
+#end{background:var(--sun);color:var(--ink);border-radius:18px;padding:12px 16px;font-size:21px;font-weight:700;line-height:1.2;margin-bottom:12px}
+#end small{display:block;font-size:15px;font-weight:500;margin-top:2px}
+table{border-collapse:separate;border-spacing:6px;width:100%;table-layout:fixed}
+th,td{padding:0;text-align:center}
+th:first-child{width:26px;font-size:14px;font-weight:500}
+thead th{vertical-align:bottom}
+thead b{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:4px}
+thead span{display:grid;place-items:center;background:#fff;color:var(--ink);border-radius:16px;height:92px;font-size:clamp(28px,10vw,46px);font-weight:700;font-variant-numeric:tabular-nums}
+thead.eng span{font-size:clamp(26px,5vw,46px)}
+thead .lead span{background:var(--sun)}
+td button{width:100%;height:48px;font-size:21px;font-weight:600;border-radius:12px;font-variant-numeric:tabular-nums;color:#fff}
+.min{background:var(--min)}.low{background:#1f7f3d}.mid{background:var(--mid);color:var(--ink)}.high{background:var(--high)}
+.gap{background:transparent;border:2px dashed #a9c6ff}
+.new{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}}
+footer{background:var(--deep);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;justify-items:center}
+#say{min-height:48px;max-width:34em;text-align:center;font-size:17px;line-height:1.35;display:grid;place-items:center;overflow-wrap:anywhere}
+.dock{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;width:100%;max-width:520px}
+.dock>button:not(#mic){background:transparent;min-height:48px}
+.dock>button:disabled{opacity:.35}
+#mic{width:104px;height:104px;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;box-shadow:0 5px 0 #b98f00}
+#mic:active{transform:translateY(4px);box-shadow:0 1px 0 #b98f00}
+#mic svg{width:46px;height:46px}
+#mic.on{background:var(--red);color:#fff;box-shadow:0 0 0 0 #ff8a86;animation:ring 1.3s infinite}
+@keyframes ring{to{box-shadow:0 0 0 22px transparent}}
+#typ{display:flex;gap:8px;width:100%;max-width:520px}
+#txt{flex:1;height:52px;border:0;border-radius:14px;background:#fff;color:var(--ink);padding:0 14px;font-size:18px}
+#typ button{background:var(--sun);color:var(--ink);font-weight:700;padding:0 16px}
+dialog{border:0;border-radius:22px;background:#fff;color:var(--ink);padding:20px;width:min(340px,calc(100vw - 32px))}
+dialog::backdrop{background:#061a40b8}
+dialog h2{margin:0 0 14px;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+dialog button{background:#dfe9fc;width:100%;margin-top:8px;min-height:50px}
+dialog .pri{background:var(--bg);color:#fff;font-weight:700}
+dialog :focus-visible{outline-color:var(--ink)}
+#num{display:flex;gap:8px}
+#num button{width:64px;margin:0;font-size:24px}
+#val{flex:1;height:60px;border:2px solid var(--bg);border-radius:14px;text-align:center;font-size:30px;font-weight:700;background:#fff;color:var(--ink)}
+@media(max-height:600px){#mic{width:76px;height:76px}thead span{height:64px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#mic.on{outline:5px solid #fff}}
+</style>
+</head>
+<body>
+<header><h1 id="titel">Skyjo</h1><button id="spiele">Spiele</button><button id="teilen" hidden>Teilen</button></header>
+<main>
+  <section id="setup">
+    <p>Wer spielt mit? Drück den gelben Knopf und sag die Namen.</p>
+    <ul id="namen"></ul>
+    <div class="row"><button class="quiet" id="mehr">Spieler dazu</button><button class="go" id="los">Los geht’s</button></div>
+  </section>
+  <section id="spiel" hidden>
+    <div id="end" role="status" hidden></div>
+    <table><thead id="kopf"></thead><tbody id="runden"></tbody></table>
+    <button class="quiet" id="dazu">Spieler dazu</button>
+  </section>
+</main>
+<footer>
+  <div id="say" aria-live="polite"></div>
+  <form id="typ" hidden><input id="txt" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Diktieren oder tippen"><button>Eintragen</button></form>
+  <div class="dock">
+    <button id="undo" disabled>Rückgängig</button>
+    <button id="mic" aria-label="Sprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg></button>
+    <button id="tipp">Tippen</button>
+  </div>
+</footer>
+<dialog id="edit"><h2 id="eT"></h2><div id="num"><button type="button" id="vz" aria-label="Vorzeichen wechseln">±</button><input id="val" inputmode="numeric" autocomplete="off" aria-label="Punkte"></div><button class="pri" id="eOk">Speichern</button><button id="eDel">Ganze Runde löschen</button><button id="eNo">Abbrechen</button></dialog>
+<dialog id="archiv"><h2>Deine Spiele</h2><div id="liste"></div><button class="pri" id="neu">Neues Spiel</button><button id="alle">Alle Spiele teilen</button><button id="aNo">Schließen</button></dialog>
+<dialog id="link"><h2>Link kopieren und verschicken</h2><input id="url" readonly aria-label="Link"><button class="pri" id="lNo">Fertig</button></dialog>
+<dialog id="plus"><h2>Wer kommt dazu?</h2><input id="wer" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Name" aria-label="Name"><button class="pri" id="pOk">Hinzufügen</button><button id="pNo">Abbrechen</button></dialog>
+<dialog id="frage"><h2>Neues Spiel starten?</h2><button class="pri" id="fG">Gleiche Spieler</button><button id="fA">Andere Spieler</button><button id="fN">Abbrechen</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i), MAX=12;
+/* ---------- Sprache verstehen ---------- */
+const NUM={};
+{
+  const e=['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'];
+  const z=['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'];
+  const w=n=>n<20?e[n]:(n%10?(n%10===1?'ein':e[n%10])+'und':'')+z[Math.floor(n/10)];
+  for(let n=0;n<100;n++){NUM[w(n)]=n;NUM['hundert'+(n?w(n):'')]=100+n;NUM['einhundert'+(n?w(n):'')]=100+n}
+  Object.assign(NUM,{zwo:2,dreissig:30});
+}
+const STOP=new Set('und hat haben hatte bekommt kriegt macht machte punkt punkte punkten für von mit so also ja nein doch äh ähm öhm jetzt bitte es ist sind war waren er sie der die das den dem ein eine einen im in am an auf nun noch dann denn runde statt gleich nur leider sorry quatsch falsch stimmt nicht spieler mitspieler namen name heiße heißt heißen spielen spielt wir ich zu als'.split(' '));
+const FIX=new Set(['nein','sorry','quatsch','falsch','korrektur','doch','stattdessen']);
+const low=s=>s.toLowerCase().normalize('NFC');
+const words=t=>(t.replace(/[−–—]/g,'-').replace(/(^|[^\d])-\s*(?=\d)/g,'$1 minus ').match(/\d+|\p{L}[\p{L}\p{M}'’-]*/gu)||[]).map(x=>x.replace(/[-'’]+$/,''));
+const lev=(a,b)=>{let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const c=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]!==b[j-1]));p=c}}return r[b.length]};
+/* Lautschrift, damit Klara = Clara und Sofie = Sophie */
+const laut=s=>low(s).normalize('NFD').replace(/[^a-zß]/g,'').replace(/ph/g,'f').replace(/th/g,'t').replace(/sch/g,'s').replace(/c?k|c(?!h)|q/g,'k').replace(/[zß]/g,'s').replace(/[vw]/g,'f').replace(/[yj]/g,'i').replace(/dt|d/g,'t').replace(/h/g,'').replace(/(.)\1+/g,'$1');
+const findName=(w,names)=>{
+  const W=low(w).replace(/-/g,''), L=laut(w);
+  let best=-1,bd=9,second=9;
+  names.forEach((n,i)=>{
+    const N=low(n).replace(/[- ]/g,''), M=laut(n);
+    let d=N===W?-1:Math.min(lev(N,W)/Math.max(N.length,W.length), L&&L===M?.05:lev(L,M)/Math.max(L.length,M.length,1)+.08);
+    if(d<bd){second=bd;bd=d;best=i}else if(d<second)second=d;
+  });
+  return bd<=.34&&second-bd>.04?{i:best,exact:bd===-1}:null;
+};
+const parseNames=t=>{
+  const seen=new Set();
+  return words(t).filter(w=>!/^\d/.test(w)&&!STOP.has(low(w))&&!seen.has(low(w))&&seen.add(low(w))).map(w=>w[0].toUpperCase()+w.slice(1)).slice(0,MAX);
+};
+/* liefert {scores:{index:punkte}, round:null|'last'|nr, undo, orphans:[punkte]} */
+const parseScores=(t,names)=>{
+  const w=words(t.replace(/\bmal\s+(2|zwei)\b/gi,' doppelt ')), out={scores:{},round:null,undo:false,orphans:[]};
+  let cur=null,pend=null,last=null,first=null,neg=false,fix=false,dbl=false;
+  const numNext=k=>{while(k<w.length&&!(low(w[k]) in NUM)&&(STOP.has(low(w[k]))||low(w[k])==='minus'))k++;return k<w.length&&(/^\d/.test(w[k])||low(w[k]) in NUM)};
+  const put=(i,n)=>{out.scores[i]=n;last=i};
+  for(let k=0;k<w.length;k++){
+    const x=low(w[k]);
+    let hit=null,step=0;
+    if(k+1<w.length&&!/^\d/.test(w[k+1])){const h=findName(w[k]+w[k+1],names);if(h&&h.exact){hit=h;step=1}}
+    if(!hit&&!/^\d/.test(x)){const h=findName(w[k],names);if(h&&(h.exact||!(x in NUM||STOP.has(x)||FIX.has(x)||/^(minus|.*doppel|rückg|lösch)/.test(x))))hit=h}
+    if(hit){k+=step;neg=false;fix=false;
+      if(pend!==null&&first==='name'&&numNext(k+1)){out.orphans.push(pend);pend=null}
+      first??='name';if(pend!==null){put(hit.i,pend);pend=null}else{cur=hit.i}continue}
+    if(x==='runde'&&k+1<w.length){const y=low(w[k+1]),n=/^\d+$/.test(y)?+y:NUM[y];if(n!==undefined){out.round=n;k++;continue}}
+    if(/^(rückg|lösch)/.test(x)){out.undo=true;continue}
+    if(/^korrig|^korrektur/.test(x)&&last===null&&cur===null&&pend===null){out.round='last';continue}
+    if(FIX.has(x)){fix=true;continue}
+    if(x==='minus'){neg=true;continue}
+    if(/^(minuspunkt|miese)/.test(x)){if(pend!==null)pend=-Math.abs(pend);else if(last!==null)out.scores[last]=-Math.abs(out.scores[last]);continue}
+    if(/doppel/.test(x)){if(cur!==null)dbl=true;else if(pend!==null)pend=pend>0?pend*2:pend;else if(last!==null&&out.scores[last]>0)out.scores[last]*=2;continue}
+    let n=/^\d+$/.test(x)?+x:NUM[x];
+    if(n===undefined)continue;
+    if(neg)n=-n;neg=false;
+    first??='zahl';
+    if(n>288||n<-24){out.orphans.push(n);continue}
+    if(dbl&&n>0)n*=2;dbl=false;
+    if(cur!==null){put(cur,n);cur=null}
+    else if(fix&&last!==null)put(last,n);
+    else{if(pend!==null)out.orphans.push(pend);pend=n}
+    fix=false;
+  }
+  if(pend!==null)out.orphans.push(pend);
+  return out;
+};
+/* ---------- Spielstand ---------- */
+const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(7)),x=>(x%36).toString(36)).join('');
+const blank=()=>({id:newId(),ts:0,names:[],rounds:[],draft:{},play:false});
+let S=blank(), games={}, back=[], fresh=[];
+const intOk=n=>Number.isInteger(n)&&Math.abs(n)<=999;
+/* prüft Spiele aus Link oder Speicher, bevor sie benutzt werden */
+const valid=g=>{
+  if(!g||!Array.isArray(g.names)||!Array.isArray(g.rounds))return null;
+  const names=g.names.slice(0,MAX).map(n=>String(n).slice(0,20)), d={};
+  if(g.play&&names.length<2)return null;
+  names.forEach((_,i)=>{const v=g.draft&&g.draft[i];if(intOk(v))d[i]=v});
+  return{id:/^[a-z0-9]{4,12}$/.test(g.id)?g.id:newId(),ts:Number(g.ts)||0,names,play:!!g.play,draft:d,
+    rounds:g.rounds.filter(Array.isArray).map(r=>names.map((_,i)=>intOk(r[i])?r[i]:null))};
+};
+const read=()=>{
+  try{
+    const o=JSON.parse(localStorage.getItem('skyjo-v2'));
+    if(o){for(const g of Object.values(o.games||{}).map(valid))if(g&&g.play)games[g.id]=g;return valid(o.cur)}
+    const alt=valid(JSON.parse(localStorage.getItem('skyjo-v1')));
+    if(alt&&alt.play){alt.ts=Date.now();games[alt.id]=alt}
+    return alt;
+  }catch(e){return null}
+};
+const write=()=>{try{localStorage.setItem('skyjo-v2',JSON.stringify({cur:S,games}))}catch(e){}};
+/* ---------- Spielstand im Link ---------- */
+const FREE=window.top===window&&/^(https?|file):$/.test(location.protocol);
+const pack=gs=>{
+  const t=gs.map(g=>[g.id,g.ts.toString(36),g.names.map(encodeURIComponent).join(','),g.rounds.map(r=>r.map(n=>n??'x').join(',')).join(';'),g.names.map((_,i)=>g.draft[i]??'').join(',')].join('|')).join('\n');
+  return 's='+btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+'.e';
+};
+const unpack=h=>{
+  const m=/^#s=([\w-]+)\.e/.exec(h);if(!m)return null;
+  try{
+    return atob(m[1].replace(/-/g,'+').replace(/_/g,'/')).split('\n').map(l=>{
+      const [id,ts,n,r,d]=l.split('|'), num=x=>x===''||x==='x'?null:Number(x);
+      return valid({id,ts:Math.min(parseInt(ts,36),Date.now()),names:n.split(',').map(decodeURIComponent),rounds:r?r.split(';').map(q=>q.split(',').map(num)):[],draft:Object.fromEntries((d||'').split(',').map((x,i)=>[i,num(x)])),play:true});
+    }).filter(Boolean);
+  }catch(e){return null}
+};
+const base=()=>location.href.split('#')[0];
+const urlFor=gs=>base()+'#'+pack(gs);
+/* Adresszeile trägt immer den aktuellen Stand */
+const address=()=>{if(FREE)try{history.replaceState(null,'',S.play?urlFor([S]):base())}catch(e){}};
+const store=()=>{read();S.ts=Date.now();if(S.play)games[S.id]=JSON.parse(JSON.stringify(S));write();address()};
+const change=f=>{back.push(JSON.stringify(S));if(back.length>30)back.shift();f();store();draw()};
+const open=g=>{S=JSON.parse(JSON.stringify(g));back=[];fresh=[]};
+const starts=(a,b)=>JSON.stringify(b.names.slice(0,a.names.length))===JSON.stringify(a.names)&&a.rounds.every((r,i)=>b.rounds[i]&&r.every((v,j)=>v===b.rounds[i][j]))&&Object.keys(a.draft).every(i=>(b.rounds.length>a.rounds.length?b.rounds[a.rounds.length][i]:b.draft[i])===a.draft[i]);
+/* Spiele aus einem Link übernehmen, ohne eigene Runden zu verlieren */
+const load=()=>{
+  if(!/^#s=/.test(location.hash))return'';
+  const gs=unpack(location.hash);
+  if(!gs||!gs.length){address();return'Der Link ist unvollständig. Lass ihn dir noch mal schicken.'}
+  let msg='Spielstand geladen. Drück den Knopf und spielt weiter.';
+  gs.forEach(g=>{
+    const mine=games[g.id];
+    if(mine&&starts(g,mine)){if(!starts(mine,g))msg='Du hast von diesem Spiel schon einen neueren Stand.';return}
+    if(mine&&!starts(mine,g)){const c=JSON.parse(JSON.stringify(mine));c.id=newId();games[c.id]=c;msg='Spielstand geladen. Deine abweichende Fassung liegt unter „Spiele“.'}
+    games[g.id]=g;
+  });
+  open(games[gs[0].id]);write();address();
+  return gs.length>1?`${gs.length} Spiele geladen. Du findest sie unter „Spiele“.`:msg;
+};
+{const c=read();if(c)S=c}
+const undo=()=>{if(!back.length)return;S=JSON.parse(back.pop());fresh=[];store();draw();say('Rückgängig gemacht.')};
+const total=i=>S.rounds.reduce((a,r)=>a+(r[i]??0),0)+(S.draft[i]??0);
+const missing=()=>S.names.map((_,i)=>i).filter(i=>S.draft[i]===undefined);
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
+const show=n=>n<0?'−'+-n:''+n;
+const say=t=>$('say').textContent=t;
+const commit=()=>{if(S.names.length&&!missing().length){S.rounds.push(S.names.map((_,i)=>S.draft[i]));S.draft={}}};
+const hint=()=>say(S.play?`Sag zum Beispiel: „${S.names.map((n,i)=>n+' '+[12,5,20,8,3,15,7,11][i%8]).join(', ')}“`:'Sag zum Beispiel: „Anna, Ben und Clara“');
+
+/* Einstieg mitten im Spiel: frühere Runden zählen als nicht dabei */
+const JOIN=/neuer?\s+(mit)?spieler(in)?|(mit)?spieler(in)?\s+(dazu|hinzu)|hinzufügen|spiel(t|en)\s+(jetzt\s+|auch\s+)*mit(?!\p{L})|komm(t|en)\s+(noch\s+)?dazu/iu;
+const join=a=>{
+  const n=a.map(x=>x.trim()).filter((x,i,l)=>x&&!S.names.some(y=>low(y)===low(x))&&l.findIndex(y=>low(y)===low(x))===i);
+  if(!n.length){say(a.length?`${list(a)} ${a.length>1?'sind':'ist'} schon dabei.`:'Sag zum Beispiel: „Neuer Spieler David“.');return false}
+  if(S.names.length+n.length>MAX){say(`Mehr als ${MAX} Spieler gehen nicht.`);return false}
+  change(()=>{S.names.push(...n);S.rounds.forEach(r=>n.forEach(()=>r.push(null)))});
+  say(`${list(n)} ${n.length>1?'sind':'ist'} dabei und startet mit 0 Punkten.`.replace('sind dabei und startet','sind dabei und starten'));return true;
+};
+const understand=t=>{
+  t=t.trim();if(!t)return say('Ich habe nichts gehört. Drück noch mal und sprich.');
+  if(!S.play){
+    const n=parseNames(t);
+    if(!n.length)return say(`Gehört: „${t}“. Da war kein Name dabei.`);
+    change(()=>S.names=n);
+    return say(n.length<2?'Es braucht mindestens zwei Spieler. Sag alle Namen auf einmal.':`${list(n)}. Stimmt das? Dann „Los geht’s“.`);
+  }
+  if(JOIN.test(t)&&!/\d/.test(t))return join(parseNames(t.replace(JOIN,' ').replace(/\b(auch|neu|neue[rn]?|hinzu|dazu)\b/gi,' ')));
+  const p=parseScores(t,S.names), ids=Object.keys(p.scores).map(Number);
+  if(p.undo&&!ids.length)return back.length?undo():say('Es gibt nichts rückgängig zu machen.');
+  let r=p.round==='last'?(Object.keys(S.draft).length?null:S.rounds.length):p.round;
+  if(r===S.rounds.length+1||r===0)r=null;
+  if(r!==null&&r>S.rounds.length)return say(`Runde ${r} gibt es noch nicht.`);
+  /* genau ein Name nicht verstanden: ergibt sich aus dem Rest */
+  if(r===null&&p.orphans.length===1&&ids.length){
+    const m=missing().filter(i=>!ids.includes(i));
+    if(m.length===1){p.scores[m[0]]=p.orphans.pop();ids.push(m[0])}
+  }
+  if(!ids.length)return say(`Gehört: „${t}“. Sag bitte Name und Punkte, zum Beispiel „${S.names[0]} 12“.`);
+  const nr=r??S.rounds.length+1;
+  fresh=ids.map(i=>nr+'-'+i);
+  change(()=>{if(r!==null)ids.forEach(i=>S.rounds[r-1][i]=p.scores[i]);else{ids.forEach(i=>S.draft[i]=p.scores[i]);commit()}});
+  const m=r===null&&S.rounds.length<nr?missing().map(i=>S.names[i]):[];
+  say(`Runde ${nr}: ${ids.sort((a,b)=>a-b).map(i=>S.names[i]+' '+show(p.scores[i])).join(', ')}.`+(p.orphans.length?` Nicht zugeordnet: ${p.orphans.map(show).join(', ')}.`:'')+(m.length?` Es ${m.length>1?'fehlen':'fehlt'} noch ${list(m)}.`:''));
+};
+/* ---------- Anzeige ---------- */
+const el=(tag,o={},...kids)=>{const e=Object.assign(document.createElement(tag),o);e.append(...kids);return e};
+const draw=()=>{
+  $('setup').hidden=S.play;$('spiel').hidden=!S.play;$('neu').hidden=!S.play;$('teilen').hidden=!S.play||!FREE;$('spiele').hidden=!S.play&&!Object.keys(games).length;$('undo').disabled=!back.length;$('dazu').disabled=S.names.length>=MAX;
+  $('titel').textContent=S.play?`Runde ${S.rounds.length+1}`:'Skyjo';
+  if(!S.play){
+    const n=Array.from({length:Math.max(3,S.names.length)},(_,i)=>S.names[i]||'');
+    $('namen').replaceChildren(...n.map((v,i)=>{
+      const inp=el('input',{id:'n'+i,value:v,placeholder:`Spieler ${i+1}`,maxLength:20,autocomplete:'off'});
+      inp.setAttribute('aria-label',`Spieler ${i+1}`);
+      inp.oninput=()=>{while(S.names.length<=i)S.names.push('');S.names[i]=inp.value;store();ready()};
+      const x=el('button',{textContent:'×',onclick:()=>change(()=>S.names.splice(i,1))});
+      x.setAttribute('aria-label',`Spieler ${i+1} entfernen`);
+      return el('li',{},inp,x);
+    }));
+    $('mehr').disabled=n.length>=MAX;ready();return;
+  }
+  const T=S.names.map((_,i)=>total(i)), best=Math.min(...T), any=S.rounds.length||Object.keys(S.draft).length;
+  const done=!Object.keys(S.draft).length&&S.rounds.length&&Math.max(...T)>=100;
+  $('end').hidden=!done;
+  if(done){
+    const win=S.names.filter((_,i)=>T[i]===best);
+    $('end').replaceChildren(list(win)+(win.length>1?' gewinnen!':' gewinnt!'),el('small',{textContent:`${list(S.names.filter((_,i)=>T[i]>=100))} hat 100 Punkte erreicht. Die wenigsten Punkte: ${show(best)}.`.replace(/ hat (?=100)/,S.names.filter((_,i)=>T[i]>=100).length>1?' haben ':' hat ')}));
+  }
+  $('spiel').querySelector('table').style.minWidth=S.names.length*62+40+'px';
+  $('kopf').className=S.names.length>4?'eng':'';
+  $('kopf').replaceChildren(el('tr',{},el('th'),...S.names.map((n,i)=>el('th',{className:any&&T[i]===best?'lead':''},el('b',{textContent:n,title:n}),el('span',{textContent:show(T[i])})))));
+  const line=(r,nr)=>el('tr',{},el('th',{textContent:nr}),...S.names.map((n,i)=>{
+    const v=r[i], b=el('button',{textContent:v===undefined?'':v===null?'–':show(v),className:(v==null?'gap':v<0?'min':v<=10?'low':v<=20?'mid':'high')+(fresh.includes(nr+'-'+i)?' new':''),onclick:()=>openEdit(nr,i)});
+    b.setAttribute('aria-label',`Runde ${nr}, ${n}: ${v===undefined?'offen':v===null?'nicht dabei':show(v)}`);
+    return el('td',{},b)}));
+  const rows=S.rounds.map((r,k)=>line(r,k+1)).reverse();
+  if(!done||Object.keys(S.draft).length)rows.unshift(line(S.draft,S.rounds.length+1));
+  $('runden').replaceChildren(...rows);fresh=[];
+};
+const clean=()=>S.names.map(n=>n.trim()).filter(Boolean);
+const ready=()=>{const c=clean();$('los').disabled=c.length<2||new Set(c.map(low)).size<c.length};
+$('mehr').onclick=()=>{change(()=>{while(S.names.length<3)S.names.push('');S.names.push('')});$('n'+(S.names.length-1)).focus()};
+$('los').onclick=()=>{change(()=>{S.names=clean();S.play=true;S.rounds=[];S.draft={}});hint()};
+$('undo').onclick=undo;
+/* Zelle antippen = Zahl von Hand ändern */
+let E=null;
+const openEdit=(nr,i)=>{E={nr,i};const old=nr<=S.rounds.length,v=old?S.rounds[nr-1][i]:S.draft[i];$('eT').textContent=`${S.names[i]}, Runde ${nr}`;$('val').value=v??'';$('eDel').hidden=!old;$('edit').showModal();$('val').focus();$('val').select()};
+$('vz').onclick=()=>{const v=$('val').value.trim().replace('−','-');$('val').value=v.startsWith('-')?v.slice(1):'-'+v;$('val').focus()};
+$('eOk').onclick=()=>{
+  const v=$('val').value.trim().replace('−','-');
+  if(!/^-?\d{1,3}$/.test(v)){$('val').focus();return}
+  const n=Number(v)||0;
+  change(()=>{if(E.nr<=S.rounds.length)S.rounds[E.nr-1][E.i]=n;else{S.draft[E.i]=n;commit()}});
+  $('edit').close();say(`Runde ${E.nr}: ${S.names[E.i]} ${show(n)}.`);
+};
+$('val').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('eOk').click()}};
+$('eDel').onclick=()=>{change(()=>S.rounds.splice(E.nr-1,1));$('edit').close();say(`Runde ${E.nr} gelöscht.`)};
+$('eNo').onclick=()=>$('edit').close();
+$('dazu').onclick=()=>{$('wer').value='';$('plus').showModal();$('wer').focus()};
+$('pOk').onclick=()=>{const v=$('wer').value.trim();if(!v)return $('wer').focus();$('plus').close();join([v])};
+$('wer').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('pOk').click()}};
+$('pNo').onclick=()=>$('plus').close();
+$('neu').onclick=()=>{$('archiv').close();$('frage').showModal()};
+const share=async gs=>{
+  const url=urlFor(gs);
+  if(navigator.share)try{await navigator.share({title:'Skyjo Punkte',url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);say('Link kopiert. Jetzt in eine Nachricht einfügen.')}
+  catch(e){$('url').value=url;$('link').showModal();$('url').select()}
+};
+const sorted=()=>Object.values(games).filter(g=>g.id===S.id||g.rounds.length||Object.keys(g.draft).length).sort((a,b)=>b.ts-a.ts);
+const archiv=()=>{
+  const day=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'});
+  $('liste').replaceChildren(...sorted().map(g=>{
+    const sum=i=>g.rounds.reduce((a,r)=>a+(r[i]??0),0)+(g.draft[i]??0);
+    const o=el('button',{className:g.id===S.id?'jetzt':'',onclick:()=>{open(g);write();address();$('archiv').close();draw();hint()}},g.names.map((n,i)=>n+' '+show(sum(i))).join(', '),el('small',{textContent:`${day(g.ts)}, ${g.rounds.length} ${g.rounds.length===1?'Runde':'Runden'}`}));
+    const x=el('button',{className:'x',textContent:'×'});x.setAttribute('aria-label','Spiel löschen');
+    x.onclick=()=>{if(x.textContent==='×'){x.textContent='Löschen?';return}read();delete games[g.id];if(g.id===S.id){S=blank();back=[];address();hint()}write();draw();archiv()};
+    return el('div',{},o,x)}));
+  $('alle').hidden=!FREE||sorted().length<2;
+};
+$('spiele').onclick=()=>{read();archiv();$('archiv').showModal()};
+$('aNo').onclick=()=>$('archiv').close();
+$('lNo').onclick=()=>$('link').close();
+$('teilen').onclick=()=>share([S]);
+$('alle').onclick=()=>{const a=sorted();$('archiv').close();share([...a.filter(g=>g.id===S.id),...a.filter(g=>g.id!==S.id)])};
+$('fN').onclick=()=>$('frage').close();
+const again=same=>{change(()=>{S={...blank(),names:same?S.names:[],play:same}});$('frage').close();hint()};
+$('fG').onclick=()=>again(true);$('fA').onclick=()=>again(false);
+/* ---------- Mikrofon ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,heard='',quiet=0,voice=!!SR,typing=0;
+const full=t=>S.play&&(()=>{const p=parseScores(t,S.names);return S.names.every((_,i)=>p.scores[i]!==undefined||S.draft[i]!==undefined)&&!p.orphans.length})();
+const finish=r=>{if(rec!==r)return;rec=null;clearTimeout(quiet);$('mic').classList.remove('on');$('mic').setAttribute('aria-label','Sprechen')};
+const stop=()=>{const r=rec;if(!r)return;clearTimeout(quiet);try{r.stop()}catch(e){}setTimeout(()=>{if(rec===r){finish(r);understand(heard)}},1500)};
+const keyboard=msg=>{$('typ').hidden=false;$('tipp').textContent='Schließen';say(msg);$('txt').focus()};
+const KB='Tipp auf das Mikrofon deiner Tastatur und sprich.';
+const start=()=>{
+  if(!voice)return keyboard(KB);
+  heard='';let failed=false;
+  const r=new SR();rec=r;r.lang='de-DE';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+  const arm=ms=>{clearTimeout(quiet);quiet=setTimeout(stop,ms)};
+  r.onresult=e=>{if(rec!==r)return;heard=[...e.results].map(x=>x[0].transcript).join(' ').replace(/\s+/g,' ').trim();say(`„${heard}“`);arm(full(heard)?1400:3200)};
+  r.onerror=e=>{
+    if(rec!==r||e.error==='aborted'||e.error==='no-speech')return;
+    failed=true;finish(r);
+    if(e.error==='network')return say('Die Spracherkennung ist gerade nicht erreichbar. Versuch es noch mal oder tipp auf „Tippen“.');
+    voice=false;keyboard('Das Mikrofon ist hier nicht freigegeben. '+KB);
+  };
+  r.onend=()=>{if(rec===r&&!failed){finish(r);understand(heard)}};
+  $('mic').classList.add('on');$('mic').setAttribute('aria-label','Fertig');say('Ich höre zu …');
+  try{r.start();arm(9000)}catch(e){finish(r);voice=false;keyboard(KB)}
+};
+$('mic').onclick=()=>rec?stop():start();
+$('tipp').onclick=()=>{if($('typ').hidden)keyboard(S.play?'Tippe oder diktiere Namen und Punkte.':'Tippe oder diktiere die Namen.');else{clearTimeout(typing);$('typ').hidden=true;$('tipp').textContent='Tippen';hint()}};
+const send=()=>{clearTimeout(typing);const t=$('txt').value;if(!t.trim())return;$('txt').value='';understand(t)};
+$('typ').onsubmit=e=>{e.preventDefault();send()};
+/* Diktat über die Tastatur: sobald alle Punkte da sind, von selbst eintragen */
+$('txt').oninput=()=>{clearTimeout(typing);if(full($('txt').value))typing=setTimeout(send,1800)};
+/* anderer Tab oder neuer Link: neuesten Stand zeigen */
+const refresh=()=>{read();const g=games[S.id];if(g&&g.ts>S.ts){open(g);address();draw()}};
+addEventListener('storage',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+addEventListener('hashchange',()=>{read();const m=load();draw();if(m)say(m)});
+{const m=load();draw();if(m)say(m);else{hint();address()}}
+}
+</script>
+</body>
+</html>
